@@ -1,0 +1,58 @@
+# This file configures a local development instance of Qdrant vector database.
+# It uses Docker Compose to manage the service.
+#
+# For more details on Qdrant configuration, see the official documentation:
+# https://qdrant.tech/documentation/guides/configuration/
+
+services:
+    qdrant:
+        # We are pinning to a specific version of Qdrant to ensure stability and
+        # consistency across all developer environments.
+        # Note: Using v1.14.1 as the latest stable version found.
+        image: qdrant/qdrant:v1.14.1
+
+        # Ensures that Qdrant restarts automatically if it crashes.
+        restart: always
+
+        # A friendly name for the container.
+        container_name: qdrant-local-dev
+
+        # Maps ports from the container to the host machine.
+        ports:
+            # Port 6333 is for the HTTP REST API and the Web UI.
+            - '6333:6333'
+            # Port 6334 is for the gRPC API, used by client libraries for performance.
+            - '6334:6334'
+
+        # Exposes ports for potential inter-container communication (not strictly
+        # needed for this single-service setup). Port 6335 is for clustering.
+        expose:
+            - 6333
+            - 6334
+            - 6335
+
+        # This section manages the configuration for the Qdrant service.
+        # The configuration is defined inline for simplicity.
+        configs:
+            - source: qdrant_config
+              target: /qdrant/config/production.yaml
+
+        # This mounts a local directory into the container for data persistence.
+        # All Qdrant data will be stored in the `qdrant_data` directory in this project.
+        volumes:
+            - ./qdrant_data:/qdrant/storage
+
+# Defines the configuration data to be used by the qdrant service.
+# It requires Docker Compose v2.23.1+ and Docker Engine v25.0.0+.
+configs:
+    qdrant_config:
+        content: |
+            # Sets the logging level for the Qdrant service.
+            # Options: ERROR, WARN, INFO, DEBUG, TRACE
+            log_level: INFO
+
+            # Service-wide settings
+            service:
+              # Enables API Key authentication for the service. When enabled, this key
+              # must be sent in the `api-key` header for all API requests.
+              api_key: "super-secret-dev-key"
