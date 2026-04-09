@@ -65,16 +65,26 @@ This service uses Qdrant's JWT RBAC feature to support multiple application-spec
 
 All keys are passed identically in the `api-key` header. The app keys are JWT tokens signed with the master key.
 
-#### Generating app JWT tokens
+#### Generating local dev app JWT tokens
 
-After changing the master key, regenerate the app tokens:
+After changing the master key, regenerate the local dev app tokens:
 
 ```bash
 export QDRANT_MASTER_KEY="super-secret-dev-key"
-./scripts/generate-keys.sh
+./scripts/generate-dev-keys.sh
 ```
 
 Paste the output tokens into the comment block in `docker-compose.yml`, then restart the container.
+
+#### Generating a production app key
+
+To create a real, scoped app key for a named application (for use in Vault/Ansible):
+
+```bash
+./scripts/new-app-key.sh
+```
+
+The script will prompt for the app name, master key (hidden input), and one or more collections with their access levels (`r` read-only or `rw` read-write). It confirms your input before generating, and copies the token to your clipboard if `pbcopy` is available.
 
 #### Example curl requests
 
@@ -97,8 +107,8 @@ The test suite verifies that all keys work as expected and that collection-scope
 
 ```bash
 export QDRANT_MASTER_KEY="super-secret-dev-key"
-export QDRANT_APP_KEY_MY_APP_1="<app-1 token from generate-keys.sh>"
-export QDRANT_APP_KEY_MY_APP_2="<app-2 token from generate-keys.sh>"
+export QDRANT_APP_KEY_MY_APP_1="<app-1 token from generate-dev-keys.sh>"
+export QDRANT_APP_KEY_MY_APP_2="<app-2 token from generate-dev-keys.sh>"
 ./scripts/test-keys.sh
 ```
 

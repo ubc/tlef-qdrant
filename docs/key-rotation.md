@@ -24,23 +24,30 @@ openssl rand -base64 48 | tr -d '=/+' | head -c 64
 
 ### Step 2: Regenerate all app JWT tokens
 
-Use `scripts/generate-keys.sh` with the **new** master key:
+Use `scripts/generate-dev-keys.sh` with the **new** master key:
 
 ```bash
 export QDRANT_MASTER_KEY="<new-master-key>"
-./scripts/generate-keys.sh
+./scripts/generate-dev-keys.sh
 ```
 
-Note the output — you will need all three values.
+Note the output — you will need the new tokens for all consuming apps.
 
 ### Step 3: Update Vault
 
-Store all four secrets in Vault before deploying anything:
+Store all secrets in Vault before deploying anything:
 
 ```
-qdrant_biocbot_production_api_key   ← new master key
-qdrant_biocbot_app_key_my_app_1     ← new JWT (signed with new master)
-qdrant_biocbot_app_key_my_app_2     ← new JWT (signed with new master)
+qdrant_<appname>_production_api_key   ← new master key
+qdrant_<appname>_app_key              ← new JWT for each consuming app (signed with new master)
+```
+
+For example, if the consuming apps are named `biocbot` and `wp-indexer`:
+
+```
+qdrant_biocbot_production_api_key
+qdrant_biocbot_app_key
+qdrant_wp_indexer_app_key
 ```
 
 ### Step 4: Add alt_api_key to Qdrant config (zero-downtime window)
@@ -54,7 +61,7 @@ service:
   jwt_rbac: true
 ```
 
-Add `alt_api_key` to your Ansible config template and the corresponding Vault secret (`qdrant_biocbot_alt_api_key`) before this step.
+Add `alt_api_key` to your Ansible config template and the corresponding Vault secret (e.g. `qdrant_<appname>_alt_api_key`) before this step.
 
 ### Step 5: Deploy Qdrant config
 
@@ -97,11 +104,10 @@ The old master key is now invalid. Old JWTs will be rejected.
 
 When onboarding a new application that needs its own scoped Qdrant key:
 
-1. Decide the access scope: all collections (`"m"`) or specific collections (array of `{"collection": "name", "access": "rw"}`)
-2. Add a new secret name to the Vault and Ansible vars (follow existing naming convention)
-3. Generate the JWT using `scripts/generate-keys.sh` — or adapt it to add a new payload
-4. Store the JWT in Vault
-5. Reference it in the consuming app's Ansible role
+1. Decide the access scope: one or more specific collections with `r` (read-only) or `rw` (read-write) access per collection
+2. Run `scripts/new-app-key.sh` — the script will prompt for the app name, master key, and collection/access pairs, then generate and copy the token
+3. Store the JWT in Vault using the suggested secret name (`qdrant_<appname>_app_key`)
+4. Reference it in the consuming app's Ansible role
 
 No master key rotation is needed when adding new app keys.
 

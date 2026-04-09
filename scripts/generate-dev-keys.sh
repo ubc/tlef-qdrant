@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# generate-keys.sh
+# generate-dev-keys.sh
 #
 # Generates HS256 JWT tokens for Qdrant app-specific API keys.
 # Tokens are signed with the master API key, which Qdrant uses as the JWT secret.
 #
 # Usage:
 #   export QDRANT_MASTER_KEY="your-master-key"
-#   ./scripts/generate-keys.sh
+#   ./scripts/generate-dev-keys.sh
 #
 # Output: two JWT tokens, clearly labelled. Paste them into docker-compose.yml
 # as comments (see the placeholder section in the config block).
