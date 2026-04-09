@@ -48,26 +48,67 @@ This dashboard allows you to view collections, search points, and interact with 
 
 The Qdrant service exposes two main ports on your local machine:
 
--   **Port `6333` (HTTP):** The REST API endpoint for all database operations. You will use this for making HTTP requests to create collections, add points, search, etc. The Web UI also runs on this port.
+-   **Port `6333` (HTTP):** The REST API endpoint for all database operations. You will use this for making HTTP requests to create collections, add points, search, etc. The Web UI dashboard also runs on this port at `/dashboard`.
 -   **Port `6334` (gRPC):** A high-performance binary protocol used by the official Qdrant client libraries (e.g., for Python, TypeScript/JavaScript).
 
 ### API Key Authentication
 
-This service is configured to require an API key for all requests. This is a security best practice.
+This service uses Qdrant's JWT RBAC feature to support multiple application-specific API keys with different permission scopes.
 
--   **Your API Key:** The key is defined in the `docker-compose.yml` file.
--   **How to Use:** You must include this key in the `api-key` header of your HTTP requests.
+#### Keys
 
-**Example using `curl`:**
+| Key | How stored | Access |
+|---|---|---|
+| **Master key** | `api_key` in `docker-compose.yml` config | Full admin — all collections + management |
+| **App key: my-app-1** | Comment in `docker-compose.yml` | All collections, read + write |
+| **App key: my-app-2** | Comment in `docker-compose.yml` | `my-app-2` collection only, read + write |
+
+All keys are passed identically in the `api-key` header. The app keys are JWT tokens signed with the master key.
+
+#### Generating app JWT tokens
+
+After changing the master key, regenerate the app tokens:
 
 ```bash
-# This command retrieves cluster information and should succeed
-curl http://localhost:6333/cluster \
+export QDRANT_MASTER_KEY="super-secret-dev-key"
+./scripts/generate-keys.sh
+```
+
+Paste the output tokens into the comment block in `docker-compose.yml`, then restart the container.
+
+#### Example curl requests
+
+```bash
+# Using the master key
+curl http://localhost:6333/collections \
   --header 'api-key: super-secret-dev-key'
 
-# This command will fail with a 401 Unauthorized error
-curl http://localhost:6333/cluster
+# Using an app key (JWT token)
+curl http://localhost:6333/collections \
+  --header 'api-key: <paste token here>'
+
+# No key — returns 401 Unauthorized
+curl http://localhost:6333/collections
 ```
+
+#### Running the test suite
+
+The test suite verifies that all keys work as expected and that collection-scoped restrictions are enforced:
+
+```bash
+export QDRANT_MASTER_KEY="super-secret-dev-key"
+export QDRANT_APP_KEY_MY_APP_1="<app-1 token from generate-keys.sh>"
+export QDRANT_APP_KEY_MY_APP_2="<app-2 token from generate-keys.sh>"
+./scripts/test-keys.sh
+```
+
+The script creates two temporary test collections (`my-app-1` and `my-app-2`), runs 17 scenarios, then deletes them. Your existing collections are not affected.
+
+#### Web UI
+
+The Qdrant dashboard (port 6333) lets you see collections and results after running the tests:
+
+[http://localhost:6333/dashboard](http://localhost:6333/dashboard)
 
 ### Data Persistence
 
