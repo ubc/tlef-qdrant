@@ -8,8 +8,7 @@ services:
     qdrant:
         # We are pinning to a specific version of Qdrant to ensure stability and
         # consistency across all developer environments.
-        # Note: Using v1.14.1 as the latest stable version found.
-        image: qdrant/qdrant:v1.17.1
+        image: qdrant/qdrant:v1.20.3
 
         # Ensures that Qdrant restarts automatically if it crashes.
         restart: always

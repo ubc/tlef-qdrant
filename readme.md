@@ -147,3 +147,10 @@ docker-compose logs -f
 ```
 
 Press `Ctrl+C` to stop viewing the logs.
+
+### Upgrading Qdrant
+
+Qdrant only reads data written by the previous minor version, so upgrade one minor version at a time (for example 1.17 → 1.18 → 1.19 → 1.20). Never go back to an older version on data a newer one has written.
+
+1. Back up first: stop the container with `docker-compose stop` and copy the `qdrant_data/` folder.
+2. For each minor version, change the `image:` tag in `docker-compose.yml`, run `docker-compose up -d`, and wait until `docker-compose logs` shows every collection loaded before moving to the next.
